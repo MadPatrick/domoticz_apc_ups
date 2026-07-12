@@ -27,8 +27,6 @@ import Domoticz
 import subprocess
 import os
 
-imageID = 0
-
 def DebugLog(message):
     try:
         if Parameters.get("Mode3") == "1":
@@ -85,41 +83,62 @@ def SetStatusError(message):
     except Exception as err:
         Domoticz.Error(f"Failed to update status device: {err}")
 
+class DeviceIcons:
+    def __init__(self):
+        self.imageID = 0
+
+    def load(self):
+        _IMAGE = "UPS"
+        creating_new_icon = _IMAGE not in Images
+        try:
+            Domoticz.Image(_IMAGE + ".zip").Create()
+        except Exception as e:
+            Domoticz.Error(f"Failed to load icon pack '{_IMAGE}.zip': {e}")
+            return
+        if _IMAGE in Images:
+            self.imageID = Images[_IMAGE].ID
+            Domoticz.Log("Icons created and loaded." if creating_new_icon else
+                         f"Icons found in database (ImageID={self.imageID}).")
+        else:
+            Domoticz.Log(f"Unable to load icon pack '{_IMAGE}.zip', continuing without custom icon")
+
+    def create_device(self, val):
+        Domoticz.Device(
+            Name=val['dname'],
+            Unit=val['dunit'],
+            Type=val['dtype'],
+            Subtype=val['dsubtype'],
+            Used=val.get('Used', 0),
+            Options=val.get('options', {}),
+            Image=self.imageID
+        ).Create()
+
+    def apply(self):
+        if not self.imageID:
+            return
+        for device in Devices.values():
+            if device.Image != self.imageID:
+                device.Update(nValue=device.nValue, sValue=device.sValue, Image=self.imageID)
+
+_icons = DeviceIcons()
+
 def onStart():
-    global imageID
     Domoticz.Log(f"APC UPS Plugin started - version {Parameters['Version']}")
     try:
         Domoticz.Debugging(1 if Parameters.get("Mode3") == "1" else 0)
     except Exception:
         pass
 
-    # Icon setup
-    _IMAGE = "UPS"
-    try:
-        if _IMAGE not in Images:
-            Domoticz.Image(_IMAGE + ".zip").Create()
-    except Exception as e:
-        Domoticz.Error(f"Failed to load icon pack '{_IMAGE}.zip': {e}")
-    if _IMAGE in Images:
-        imageID = Images[_IMAGE].ID
-        DebugLog(f"Icon loaded (ImageID={imageID})")
-    else:
-        Domoticz.Log(f"Unable to load icon pack '{_IMAGE}.zip', continuing without custom icon")
+    _icons.load()
 
     for key, val in values.items():
         if val['dunit'] not in Devices:
             try:
-                Domoticz.Device(
-                    Name=val['dname'],
-                    Unit=val['dunit'],
-                    Type=val['dtype'],
-                    Subtype=val['dsubtype'],
-                    Used=val.get('Used', 0),
-                    Options=val.get('options', {}),
-                    Image=imageID if imageID != 0 else 0
-                ).Create()
+                _icons.create_device(val)
             except Exception as e:
                 Domoticz.Error(f"Failed to create device {val['dname']}: {e}")
+
+    _icons.apply()
 
     try:
         interval = int(Parameters["Mode1"])
