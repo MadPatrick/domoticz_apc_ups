@@ -6,8 +6,18 @@
 """
 <plugin key="APCUPS" name="APC UPS" author="Joerek van Gaalen" version="1.0" externallink="https://github.com/jgaalen/domoticz-apc-ups-plugin" wikilink="https://github.com/MadPatrick/domoticz_apc_ups" >
     <description>
-        <br/><h2>APC UPS plugin</h2>
-        Version: 1.0<br/>
+        <h2>APC UPS</h2>
+        <p><strong>Version:</strong> 1.0</p>
+        <p>Monitors an APC UPS through apcupsd and exposes its status and measurements in Domoticz.</p>
+        <h3>Features</h3>
+        <ul>
+            <li>UPS status, model, serial number, firmware and operating mode.</li>
+            <li>Input, battery and transfer voltage measurements.</li>
+            <li>Load, battery charge, remaining runtime and battery history.</li>
+            <li>Transfer, self-test and runtime statistics.</li>
+        </ul>
+        <h3>Configuration</h3>
+        <p>Enter the apcupsd host and port. The access path must point to the local <code>apcaccess</code> executable.</p>
     </description>
     <params>
         <param field="Address" label="IP Address" width="200px" required="true" default="127.0.0.1"/>
@@ -16,8 +26,8 @@
         <param field="Mode2" label="APC Access Path" width="200px" required="true" default="/sbin/apcaccess" />
         <param field="Mode3" label="Enable Debug Logging" width="75px">
             <options>
-                <option label="Nee" value="0" default="true" />
-                <option label="Ja" value="1" />
+                <option label="No" value="0" default="true" />
+                <option label="Yes" value="1" />
             </options>
         </param>
     </params>
