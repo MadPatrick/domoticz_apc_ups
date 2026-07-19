@@ -1,13 +1,13 @@
 #!/usr/bin/env python
 # ORIGINAL AUTHOR Joerek van Gaalen
 # Modified by MadPatrick
-# Version 1.0 - Reliability fixes, debug label localization
+# Version 1.0.1 - Reuse registered custom icons
 
 """
-<plugin key="APCUPS" name="APC UPS" author="Joerek van Gaalen" version="1.0" externallink="https://github.com/jgaalen/domoticz-apc-ups-plugin" wikilink="https://github.com/MadPatrick/domoticz_apc_ups" >
+<plugin key="APCUPS" name="APC UPS" author="Joerek van Gaalen" version="1.0.1" externallink="https://github.com/jgaalen/domoticz-apc-ups-plugin" wikilink="https://github.com/MadPatrick/domoticz_apc_ups" >
     <description>
         <h2>APC UPS</h2>
-        <p><strong>Version:</strong> 1.0</p>
+        <p><strong>Version:</strong> 1.0.1</p>
         <p>Monitors an APC UPS through apcupsd and exposes its status and measurements in Domoticz.</p>
         <h3>Features</h3>
         <ul>
@@ -99,16 +99,29 @@ class DeviceIcons:
 
     def load(self):
         _IMAGE = "UPS"
-        creating_new_icon = _IMAGE not in Images
+        existing_image = next(
+            (image for name, image in Images.items()
+             if str(name).casefold() == _IMAGE.casefold()),
+            None,
+        )
+        if existing_image is not None:
+            self.imageID = existing_image.ID
+            Domoticz.Log(f"Icons found in database (ImageID={self.imageID}).")
+            return
+
         try:
             Domoticz.Image(_IMAGE + ".zip").Create()
         except Exception as e:
             Domoticz.Error(f"Failed to load icon pack '{_IMAGE}.zip': {e}")
             return
-        if _IMAGE in Images:
-            self.imageID = Images[_IMAGE].ID
-            Domoticz.Log("Icons created and loaded." if creating_new_icon else
-                         f"Icons found in database (ImageID={self.imageID}).")
+        created_image = next(
+            (image for name, image in Images.items()
+             if str(name).casefold() == _IMAGE.casefold()),
+            None,
+        )
+        if created_image is not None:
+            self.imageID = created_image.ID
+            Domoticz.Log("Icons created and loaded.")
         else:
             Domoticz.Log(f"Unable to load icon pack '{_IMAGE}.zip', continuing without custom icon")
 
