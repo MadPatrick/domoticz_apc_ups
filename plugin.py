@@ -4,10 +4,10 @@
 # Version 1.0.1 - Reuse registered custom icons
 
 """
-<plugin key="APCUPS" name="APC UPS" author="Joerek van Gaalen" version="1.0.1" externallink="https://github.com/jgaalen/domoticz-apc-ups-plugin" wikilink="https://github.com/MadPatrick/domoticz_apc_ups" >
+<plugin key="APCUPS" name="APC UPS" author="Joerek van Gaalen" version="1.7.1" externallink="https://github.com/jgaalen/domoticz-apc-ups-plugin" wikilink="https://github.com/MadPatrick/domoticz_apc_ups" >
     <description>
         <h2>APC UPS</h2>
-        <p><strong>Version:</strong> 1.0.1</p>
+        <p><strong>Version:</strong> 1.7.1</p>
         <p>Monitors an APC UPS through apcupsd and exposes its status and measurements in Domoticz.</p>
         <h3>Features</h3>
         <ul>
