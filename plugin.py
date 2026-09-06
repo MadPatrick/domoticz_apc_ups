@@ -124,7 +124,16 @@ class DeviceIcons:
         self.imageID = 0
 
     def load(self):
-        _IMAGE = "UPS"
+        # The zip file on disk keeps its historical short name, but the
+        # icon's Base (in icons.txt, used as the Images dict key) must start
+        # with this plugin's key ("APCUPS") - Domoticz only loads a plugin's
+        # pre-existing custom icons into Images at startup when
+        # Base LIKE '<PluginKey>%'. The short "UPS" Base used before didn't
+        # satisfy that, so Images never contained it on restart and it was
+        # silently recreated (and re-logged as "created") every single time
+        # instead of found.
+        _ZIP_FILE = "UPS"
+        _IMAGE = "APCUPS"
         existing_image = next(
             (image for name, image in Images.items()
              if str(name).casefold() == _IMAGE.casefold()),
@@ -136,9 +145,9 @@ class DeviceIcons:
             return
 
         try:
-            Domoticz.Image(_IMAGE + ".zip").Create()
+            Domoticz.Image(_ZIP_FILE + ".zip").Create()
         except Exception as e:
-            Domoticz.Error(f"Failed to load icon pack '{_IMAGE}.zip': {e}")
+            Domoticz.Error(f"Failed to load icon pack '{_ZIP_FILE}.zip': {e}")
             return
         created_image = next(
             (image for name, image in Images.items()
@@ -149,7 +158,7 @@ class DeviceIcons:
             self.imageID = created_image.ID
             Domoticz.Log("Icons created and loaded.")
         else:
-            Domoticz.Log(f"Unable to load icon pack '{_IMAGE}.zip', continuing without custom icon")
+            Domoticz.Log(f"Unable to load icon pack '{_ZIP_FILE}.zip', continuing without custom icon")
 
     def create_device(self, val):
         Domoticz.Device(
