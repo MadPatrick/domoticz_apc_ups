@@ -4,10 +4,10 @@
 # Version 1.0.1 - Reuse registered custom icons
 
 """
-<plugin key="APCUPS" name="APC UPS" author="Joerek van Gaalen" version="1.7.1" externallink="https://github.com/jgaalen/domoticz-apc-ups-plugin" wikilink="https://github.com/MadPatrick/domoticz_apc_ups" >
+<plugin key="APCUPS" name="APC UPS" author="Joerek van Gaalen" version="1.8.0" externallink="https://github.com/jgaalen/domoticz-apc-ups-plugin" wikilink="https://github.com/MadPatrick/domoticz_apc_ups" >
     <description>
         <h2>APC UPS</h2>
-        <p><strong>Version:</strong> 1.7.1</p>
+        <p><strong>Version:</strong> 1.8.0</p>
         <p>Monitors an APC UPS through apcupsd and exposes its status and measurements in Domoticz.</p>
         <h3>Features</h3>
         <ul>
@@ -20,15 +20,22 @@
         <p>Enter the apcupsd host and port. The access path must point to the local <code>apcaccess</code> executable.</p>
     </description>
     <params>
-        <param field="Address" label="IP Address" width="200px" required="true" default="127.0.0.1"/>
+        <param field="Address" label="IP Address" width="200px" required="true" default="127.0.0.1">
+            <description>
+                <h4 style="margin:4px 0 6px 0;">Connection</h4>
+            </description>
+        </param>
         <param field="Port" label="Port" width="40px" required="true" default="3551"/>
-        <param field="Mode1" label="Reading Interval (sec)" width="40px" required="true" default="10" />
-        <param field="Mode2" label="APC Access Path" width="200px" required="true" default="/sbin/apcaccess" />
-        <param field="Mode3" label="Enable Debug Logging" width="75px">
-            <options>
-                <option label="No" value="0" default="true" />
-                <option label="Yes" value="1" />
-            </options>
+        <param field="ReadingInterval" label="Reading Interval (sec)" width="40px" required="true" default="10">
+            <description>
+                <h4 style="margin:14px 0 6px 0; border-top:1px solid #ccc; padding-top:8px;">Polling</h4>
+            </description>
+        </param>
+        <param field="ApcAccessPath" label="APC Access Path" width="200px" required="true" default="/sbin/apcaccess" />
+        <param field="EnableDebug" type="boolean" label="Debug" default="false">
+            <description>
+                <h4 style="margin:14px 0 6px 0; border-top:1px solid #ccc; padding-top:8px;">Logging</h4>
+            </description>
         </param>
     </params>
 </plugin>"""
@@ -37,9 +44,28 @@ import Domoticz
 import subprocess
 import os
 
+def ReadMigratedParameter(field, legacy_field, default=""):
+    """Read a named setting, falling back to its former ModeX field.
+
+    Empty defaults on the new settings make existing Domoticz hardware
+    configurations continue to work until they are saved with the new
+    field names.
+    """
+    raw = Parameters.get(field, "")
+    if raw is None or str(raw).strip() == "":
+        raw = Parameters.get(legacy_field, "")
+    if raw is None or str(raw).strip() == "":
+        return default
+    return raw
+
+def ReadMigratedBooleanParameter(field, legacy_field, default=False, extra_truthy=()):
+    raw = ReadMigratedParameter(field, legacy_field, "true" if default else "false")
+    truthy = {"true", "1", "yes", "on"} | {v.lower() for v in extra_truthy}
+    return str(raw).strip().lower() in truthy
+
 def DebugLog(message):
     try:
-        if Parameters.get("Mode3") == "1":
+        if ReadMigratedBooleanParameter("EnableDebug", "Mode3", False):
             Domoticz.Debug(message)
     except Exception:
         pass
@@ -148,7 +174,7 @@ _icons = DeviceIcons()
 def onStart():
     Domoticz.Log(f"APC UPS Plugin started - version {Parameters['Version']}")
     try:
-        Domoticz.Debugging(1 if Parameters.get("Mode3") == "1" else 0)
+        Domoticz.Debugging(1 if ReadMigratedBooleanParameter("EnableDebug", "Mode3", False) else 0)
     except Exception:
         pass
 
@@ -164,13 +190,13 @@ def onStart():
     _icons.apply()
 
     try:
-        interval = int(Parameters["Mode1"])
+        interval = int(ReadMigratedParameter("ReadingInterval", "Mode1", "10"))
         if interval < 1:
-            Domoticz.Error("Mode1 (Reading Interval) below 1s, using 1s")
+            Domoticz.Error("ReadingInterval below 1s, using 1s")
             interval = 1
         Domoticz.Heartbeat(interval)
     except (ValueError, TypeError):
-        Domoticz.Error("Mode1 (Reading Interval) is invalid, using default 10s")
+        Domoticz.Error("ReadingInterval is invalid, using default 10s")
         Domoticz.Heartbeat(10)
 
 def ParseBatteryLevel(raw_charge):
@@ -185,7 +211,7 @@ def ParseBatteryLevel(raw_charge):
         return None
 
 def onHeartbeat():
-    path = Parameters.get("Mode2", "").strip()
+    path = str(ReadMigratedParameter("ApcAccessPath", "Mode2", "")).strip()
     if not path:
         Domoticz.Error("APC Access Path is empty. Please check plugin settings!")
         SetStatusError("apcaccess path missing")
